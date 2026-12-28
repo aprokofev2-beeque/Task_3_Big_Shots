@@ -2,12 +2,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
 class HeightMap:
-    """Карта высот интерферометра с явными единицами измерения."""
+    """Карта высот интерферометра с явными единицами измерения.
+
+    Атрибуты:
+        heights: Двумерный массив высот (обычно в мкм), приводится к ``float64``.
+        pixel_size_um: Шаг сетки по осям X и Y в мкм/пиксель (строго положительное конечное число).
+        mask: Необязательная булева маска исключённых пикселей (``True`` — пиксель невалиден).
+    """
 
     heights: NDArray[np.float64]
     pixel_size_um: float
@@ -36,7 +42,12 @@ def valid_mask(height_map: HeightMap) -> NDArray[np.bool_]:
 
 
 def remove_plane_tilt(height_map: HeightMap) -> HeightMap:
-    """Удаляет наклон поверхности методом наименьших квадратов (плоскость z = ax + by + c)."""
+    """Удаляет наклон поверхности методом наименьших квадратов (плоскость z = ax + by + c).
+
+    Плоскость подгоняется по валидным точкам (конечным и с ``mask == False``).
+    Вычитание выполняется во всех конечных точках ``heights``; ``NaN`` и маска
+    сохраняются без изменений.
+    """
     z = height_map.heights
     mask = valid_mask(height_map)
     if np.count_nonzero(mask) < 3:
@@ -57,7 +68,11 @@ def remove_plane_tilt(height_map: HeightMap) -> HeightMap:
 
 
 def clip_outliers_mad(height_map: HeightMap, sigma_thresh: float = 6.0) -> HeightMap:
-    """Помечает в маске резкие выбросы по модифицированному критерию MAD (не меняя исходные z)."""
+    """Помечает в маске резкие выбросы по критерию MAD (не меняя исходные z).
+
+    Если медианное абсолютное отклонение (MAD) равно нулю (например, для
+    константной карты), выбросы не помечаются и возвращается исходный объект.
+    """
     if sigma_thresh <= 0:
         raise ValueError("sigma_thresh должен быть положительным")
 
