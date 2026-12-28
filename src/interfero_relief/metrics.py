@@ -29,7 +29,15 @@ class ProtrusionHistogram:
 
 
 def compute_roughness(height_map: HeightMap, zero_mean: bool = True) -> RoughnessMetrics:
-    """Вычисляет Ra, Rq, Rz (по 5% наибольших пиков и 5% наименьших впадин) и размах."""
+    """Вычисляет Ra, Rq, Rz и размах по валидным точкам карты высот.
+
+    Допущения:
+        - При ``zero_mean=True`` метрики считаются по центрированным значениям
+          (вычитается среднее по валидным пикселям).
+        - ``rz`` вычисляется как разность средних по 5% наибольших пиков и 5%
+          наименьших впадин (минимум по 1 точке на край).
+        - ``peak_to_valley`` — разность максимума и минимума в выбранном представлении.
+    """
     mask = valid_mask(height_map)
     vals = height_map.heights[mask]
     if vals.size == 0:
@@ -60,10 +68,26 @@ def compute_protrusion_histogram(
     bin_edges: ArrayLike,
     min_height: float | None = None,
 ) -> ProtrusionHistogram:
-    """Строит гистограмму выступов (опционально с порогом отсечения шума/подложки)."""
+    """Строит гистограмму выступов по конечным возрастающим границам интервалов.
+
+    Допущения:
+        - Сначала отбираются валидные пиксели, затем (при заданном ``min_height``)
+          оставляются значения ``>= min_height``.
+        - При равенстве максимальных частот в нескольких интервалах
+          ``modal_interval`` указывает на первый по индексу интервал.
+        - Если после фильтрации нет попаданий в интервалы, ``modal_interval=None``
+          и ``modal_count=0``.
+    """
     edges = np.asarray(bin_edges, dtype=np.float64)
-    if edges.ndim != 1 or edges.size < 2 or not np.all(np.diff(edges) > 0):
-        raise ValueError("bin_edges должен быть строго возрастающим одномерным массивом длины >= 2")
+    if (
+        edges.ndim != 1
+        or edges.size < 2
+        or not np.all(np.isfinite(edges))
+        or not np.all(np.diff(edges) > 0)
+    ):
+        raise ValueError(
+            "bin_edges должен быть строго возрастающим конечным одномерным массивом длины >= 2"
+        )
 
     mask = valid_mask(height_map)
     vals = height_map.heights[mask]
