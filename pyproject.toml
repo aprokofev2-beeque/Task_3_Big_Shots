@@ -1,1 +1,61 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
 
+[project]
+name = "interfero-relief"
+version = "0.1.0"
+description = "Batch analyzer for interferograms and surface topography"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3.0",
+    # The installed CLI imports plotting.py at startup, so matplotlib is a
+    # runtime dependency even for the non-plot CLI subcommands.
+    "matplotlib>=3.8,<4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<10.0",
+    "ruff>=0.4,<1.0",
+    "mypy>=1.8,<2.0",
+]
+
+[project.scripts]
+interfero-relief = "interfero_relief.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["interfero_relief*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = "src"
+strict = true
+
+# The demo's existing unused import is owned by Member 3; all other Ruff
+# checks remain enabled for that file until its cleanup lands.
+[tool.ruff.lint.per-file-ignores]
+"examples/run_batch_demo.py" = ["F401"]
+
+[[tool.mypy.overrides]]
+module = ["matplotlib.*"]
+ignore_missing_imports = true
+
+# Member 3's CLI still annotates its NumPy return value as bare np.ndarray.
+# Keep strict checking enabled elsewhere while that annotation is corrected.
+[[tool.mypy.overrides]]
+module = ["interfero_relief.cli"]
+disable_error_code = ["type-arg"]
