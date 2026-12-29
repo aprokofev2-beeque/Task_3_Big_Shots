@@ -45,6 +45,11 @@ python_version = "3.10"
 mypy_path = "src"
 strict = true
 
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
 # The demo's existing unused import is owned by Member 3; all other Ruff
 # checks remain enabled for that file until its cleanup lands.
 [tool.ruff.lint.per-file-ignores]
