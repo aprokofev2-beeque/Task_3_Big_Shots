@@ -57,7 +57,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_batch = sub.add_parser(
         "batch", help="Пакетная обработка всех .npy/.csv в каталоге."
     )
-    p_batch.add_argument("input-dir", type=Path, help="Каталог с входными файлами.")
+    p_batch.add_argument(
+        "input_dir",
+        type=Path,
+        metavar="input-dir",
+        help="Каталог с входными файлами.",
+    )
     p_batch.add_argument("--pixel-size-um", type=float, required=True)
     p_batch.add_argument("--output-dir", type=Path, default=Path("results"))
     p_batch.add_argument("--sigma-thresh", type=float, default=6.0)
@@ -111,6 +116,7 @@ def _analyze_file(
     sigma_thresh: float,
     bins: int,
     make_plot: bool,
+    plot_output: Path | None = None,
 ) -> None:
     height_map = load_height_map(path, pixel_size_um)
     cleaned = _preprocess(height_map, sigma_thresh)
@@ -124,9 +130,14 @@ def _analyze_file(
     write_histogram_csv(output_dir / f"{stem}_histogram.csv", histogram)
 
     if make_plot:
+        png_path = (
+            plot_output
+            if plot_output is not None
+            else output_dir / f"{stem}_histogram.png"
+        )
         plot_protrusion_histogram(
             histogram,
-            output_dir / f"{stem}_histogram.png",
+            png_path,
             title=f"Гистограмма выступов: {path.name}",
         )
 
@@ -159,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             args.sigma_thresh,
             args.bins,
             make_plot=True,
+            plot_output=args.output,
         )
         return 0
 
